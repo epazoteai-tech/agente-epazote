@@ -60,6 +60,19 @@ const ig = armarCuerpoDeMensaje('c1', 'pie', 'IG', ['https://x/a.jpg']);
 check('Instagram sigue con attachments', ig.attachments && ig.attachments[0], 'https://x/a.jpg');
 check('texto solo no lleva media', armarCuerpoDeMensaje('c1', 'hola', 'WhatsApp').whatsapp, undefined);
 
+// FB/IG: una foto con pie son VARIOS mensajes; se guardan todos los ids
+// (antes solo uno, y el otro contaba como persona: 3 h callado, 29/11/2026).
+const { idsDelEnvio } = require('../dist/services/ghl');
+check('FB/IG: messageId + messageIds, sin repetir', idsDelEnvio({ messageId: 'm1', messageIds: ['m1', 'm2'] }).join(','), 'm1,m2');
+check('solo messageIds con varios', idsDelEnvio({ messageIds: ['f1', 't1'] }).join(','), 'f1,t1');
+check('solo messageId (WhatsApp)', idsDelEnvio({ messageId: 'w1' }).join(','), 'w1');
+check('respuesta vacía o rara no truena', idsDelEnvio(null).length + idsDelEnvio({ messageIds: 'x' }).length + idsDelEnvio({ messageId: '' }).length, 0);
+check('el pie de foto ya no cuenta como persona con los ids completos',
+  filtrarMensajesDePersona([
+    { id: 'f1', direction: 'outbound', messageType: 'TYPE_INSTAGRAM', body: '', attachments: ['https://x/a.jpg'], dateAdded: '2026-11-25T00:20:00Z' },
+    { id: 't1', direction: 'outbound', messageType: 'TYPE_INSTAGRAM', body: 'Posadas · Paquete 1', dateAdded: '2026-11-25T00:20:00Z' },
+  ], [], 'America/Monterrey', new Set(idsDelEnvio({ messageIds: ['f1', 't1'] })), ahora).length, 0);
+
 // "foto del menú de las posadas" no pega los PDF del menú de diario.
 const { pideMenu } = require('../dist/services/reservas');
 check('menú de las posadas no es el menú de diario', pideMenu('Mándame foto del menú de las posadas'), false);

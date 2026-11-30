@@ -15,8 +15,10 @@ import { db } from '../db/client';
 /** Cuántos ids se guardan por contacto (de sobra para la ventana de 2 h). */
 const MAX_IDS = 80;
 
-export async function registrarEnviado(contactId: string, messageId: string | null): Promise<void> {
-  if (!messageId) return;
+/** Guarda los ids de un envío (todos: una foto con pie en FB/IG son varios). */
+export async function registrarEnviado(contactId: string, ids: string[] | string | null): Promise<void> {
+  const lista = (Array.isArray(ids) ? ids : [ids]).filter((x): x is string => typeof x === 'string' && x.length > 0);
+  if (lista.length === 0) return;
   try {
     await db.query(
       `UPDATE conversations
@@ -24,11 +26,11 @@ export async function registrarEnviado(contactId: string, messageId: string | nu
          'enviados_bot',
          (SELECT COALESCE(jsonb_agg(x ORDER BY n), '[]'::jsonb)
             FROM (SELECT x, n FROM jsonb_array_elements(
-                    COALESCE(metadata->'enviados_bot', '[]'::jsonb) || to_jsonb($2::text)
+                    COALESCE(metadata->'enviados_bot', '[]'::jsonb) || $2::jsonb
                   ) WITH ORDINALITY AS e(x, n)
                   ORDER BY n DESC LIMIT ${MAX_IDS}) ultimos))
        WHERE contact_id = $1`,
-      [contactId, messageId]
+      [contactId, JSON.stringify(lista)]
     );
   } catch (e) {
     console.warn(`[enviados] no se pudo guardar el id | contact=${contactId}: ${(e as Error).message}`);

@@ -49,15 +49,27 @@ export async function sendMessage(
   message: string,
   channel: GhlChannel,
   attachments?: string[]
-): Promise<string | null> {
+): Promise<string[]> {
   const r = (await ghlFetch('/conversations/messages', {
     method: 'POST',
     body: JSON.stringify(armarCuerpoDeMensaje(contactId, formatoParaCanal(message, channel), channel, attachments)),
   })) as { messageId?: string; messageIds?: string[] } | null;
-  // El id sirve para reconocer después este mensaje como del bot: GHL a veces
-  // regresa la lista de mensajes sin `meta.marketplace.appId` (ver
+  // Los ids sirven para reconocer después estos mensajes como del bot: GHL a
+  // veces regresa la lista de mensajes sin `meta.marketplace.appId` (ver
   // atencion-humana.ts) y sin el id el bot se tomaba por una persona.
-  return r?.messageId ?? r?.messageIds?.[0] ?? null;
+  return idsDelEnvio(r);
+}
+
+/**
+ * TODOS los ids que GHL regresa al mandar, sin repetir. En Facebook e
+ * Instagram una foto con pie sale como VARIOS mensajes (la foto y el texto),
+ * cada uno con su id en `messageIds`; guardar solo uno dejaba el otro como
+ * "escrito por una persona" y el bot se callaba (una clienta en Instagram
+ * esperó 3 h, 29/11/2026).
+ */
+export function idsDelEnvio(r: { messageId?: unknown; messageIds?: unknown } | null | undefined): string[] {
+  const todos = [r?.messageId, ...(Array.isArray(r?.messageIds) ? r.messageIds : [])];
+  return todos.filter((x, i, a): x is string => typeof x === 'string' && x.length > 0 && a.indexOf(x) === i);
 }
 
 /**

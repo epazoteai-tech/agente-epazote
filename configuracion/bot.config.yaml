@@ -150,25 +150,29 @@ reservations:
       url: https://epazote.sellerstudio.mx/menu/desayunos.pdf
     - nombre: Comidas y cenas
       url: https://epazote.sellerstudio.mx/menu/comidas-y-cenas.pdf
-  # Imágenes de los paquetes de posadas 2026 (de POSADAS_DESAYUNOS.pdf y
-  # POSADASCOMIDA_CENA.pdf). Las manda la tool mandar_paquetes_posadas como fotos.
-  # Cada menú va partido en 3 (paquete 1, 2 y 3, sin la portada): la imagen entera
-  # medía 1080x6275 y WhatsApp la achicaba hasta verse borrosa.
-  # Por WhatsApp salen con `whatsapp.media` (con `attachments` GHL las marcaba
-  # entregadas y no llegaban, prueba de Jorge 24/11/2026). La página solo se
-  # manda si GHL rechaza alguna foto.
-  paquetes_posadas_pagina: https://epazote.sellerstudio.mx/menu/posadas.html
-  paquetes_posadas:
-    - nombre: Posadas navideñas · Desayunos
-      urls:
-        - https://epazote.sellerstudio.mx/menu/posadas-desayunos-2.jpg
-        - https://epazote.sellerstudio.mx/menu/posadas-desayunos-3.jpg
-        - https://epazote.sellerstudio.mx/menu/posadas-desayunos-4.jpg
-    - nombre: Posadas navideñas · Comidas y cenas
-      urls:
-        - https://epazote.sellerstudio.mx/menu/posadas-comidas-y-cenas-2.jpg
-        - https://epazote.sellerstudio.mx/menu/posadas-comidas-y-cenas-3.jpg
-        - https://epazote.sellerstudio.mx/menu/posadas-comidas-y-cenas-4.jpg
+  # Paquetes de posadas: desde el 30/11/2026 el bot YA NO manda imágenes (pedido
+  # de Jorge): dice que hay paquetes personalizados y lo pasa con Mónica (ver
+  # <paquetes_navidenos> en prompt.md). Sin `paquetes_posadas` la tool
+  # mandar_paquetes_posadas no se registra. Para volver a mandarlas, descomentar.
+  # # Imágenes de los paquetes de posadas 2026 (de POSADAS_DESAYUNOS.pdf y
+  # # POSADASCOMIDA_CENA.pdf). Las manda la tool mandar_paquetes_posadas como fotos.
+  # # Cada menú va partido en 3 (paquete 1, 2 y 3, sin la portada): la imagen entera
+  # # medía 1080x6275 y WhatsApp la achicaba hasta verse borrosa.
+  # # Por WhatsApp salen con `whatsapp.media` (con `attachments` GHL las marcaba
+  # # entregadas y no llegaban, prueba de Jorge 24/11/2026). La página solo se
+  # # manda si GHL rechaza alguna foto.
+  # paquetes_posadas_pagina: https://epazote.sellerstudio.mx/menu/posadas.html
+  # paquetes_posadas:
+  #   - nombre: Posadas navideñas · Desayunos
+  #     urls:
+  #       - https://epazote.sellerstudio.mx/menu/posadas-desayunos-2.jpg
+  #       - https://epazote.sellerstudio.mx/menu/posadas-desayunos-3.jpg
+  #       - https://epazote.sellerstudio.mx/menu/posadas-desayunos-4.jpg
+  #   - nombre: Posadas navideñas · Comidas y cenas
+  #     urls:
+  #       - https://epazote.sellerstudio.mx/menu/posadas-comidas-y-cenas-2.jpg
+  #       - https://epazote.sellerstudio.mx/menu/posadas-comidas-y-cenas-3.jpg
+  #       - https://epazote.sellerstudio.mx/menu/posadas-comidas-y-cenas-4.jpg
   fields:
     # "sábado 3 de octubre": lo lee el cliente en la plantilla de recordatorio.
     fecha: XA4CUd13njMLTVRhb3ZL

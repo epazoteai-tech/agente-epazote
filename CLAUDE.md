@@ -232,6 +232,12 @@ Cambiado el 27/10/2026 (commit `4aefbb4`), en `src/services/claude.ts`:
 - `quitarCalificativos` ya quita también ", uno de los favoritos…" sin verbo y la oración
   completa que opina del menú ("El menú nuevo está buenísimo."). Otra vez `\b` con acentos
   ("menú") no funcionó: límites explícitos (E178).
+- **2026-11-30 (auditoría errores-bot):** en Facebook/Instagram una foto con pie son VARIOS
+  mensajes; `sendMessage` guardaba un solo id y el otro contaba como persona (una clienta en
+  IG esperó 3 h). Ahora `idsDelEnvio` devuelve `messageId` + `messageIds` sin repetir y
+  `registrarEnviado` los guarda todos. Y en Instagram la foto o video sin texto ya se procesa
+  si hay plática en las últimas 48 h (`callarMediaSolaDeInstagram`); en frío sigue callada
+  (menciones en historias, regla del 11/11). GHL no marca distinto una mención de una foto.
 
 ## Pendientes vivos (ver `PENDIENTES.md` para el detalle)
 

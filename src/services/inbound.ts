@@ -144,6 +144,34 @@ export function esSoloMediaSinTexto(texto: string): boolean {
   return lineas.every((l) => marcadores.has(l));
 }
 
+/**
+ * Hueco tras el cual una foto sola por Instagram ya no se toma como parte de
+ * la plática. El mismo de la sesión del modelo (SESION_HORAS en claude.ts).
+ */
+export const HORAS_CONVERSACION_EN_CURSO = 48;
+
+/**
+ * ¿Se calla el bot ante este turno de Instagram que es solo foto o video?
+ *
+ * Solo cuando llega en frío (nadie había escrito en las últimas 48 h): así
+ * llegan las menciones en historias (regla de Jorge, 11/11/2026). Si ya hay
+ * plática en curso, la foto es parte de ella (el plano del salón, la foto del
+ * pastel, una captura) y se procesa como en WhatsApp: antes se tiraba sin
+ * guardarla y la clienta se quedaba esperando (auditoría 30/11/2026: 3 fotos
+ * seguidas a media plática el 04/11, dos más el 30/11).
+ */
+export function callarMediaSolaDeInstagram(
+  canal: GhlChannel | undefined,
+  texto: string,
+  history: Array<{ ts: string }>,
+  ahora: number = Date.now()
+): boolean {
+  if (canal !== 'IG' || !esSoloMediaSinTexto(texto)) return false;
+  const ultimo = history.length > 0 ? Date.parse(history[history.length - 1].ts) : NaN;
+  if (Number.isNaN(ultimo)) return true;
+  return ahora - ultimo > HORAS_CONVERSACION_EN_CURSO * 3600 * 1000;
+}
+
 /** El texto de UN mensaje como lo tiene que leer el modelo. */
 export function textoDeMensaje(m: MensajeInbound): string {
   if (!m.attachment) return m.body;

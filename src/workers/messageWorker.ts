@@ -40,7 +40,7 @@ import { fechaGhlAMs, inicioDelDiaMs } from '../fechas';
 import { mensajesDePersona, nuevosParaHistorial } from '../services/atencion-humana';
 import { registrarEnviado, idsEnviados } from '../services/enviados';
 import { transcribirAudio } from '../services/whisper';
-import { incorporarInboundNuevos, esSoloMediaSinTexto } from '../services/inbound';
+import { incorporarInboundNuevos, callarMediaSolaDeInstagram } from '../services/inbound';
 import { db } from '../db/client';
 import { getConfig } from '../config';
 import { dentroDeHorario, fechaLocalDelSlot } from '../services/horario';
@@ -1886,11 +1886,12 @@ export async function startMessageWorker(concurrency = 5) {
         return;
       }
 
-      // 1.5 Mención en historia de Instagram (solo imagen o video, sin texto):
-      // silencio total. No se guarda ni se contesta, así tampoco hay seguimiento.
+      // 1.5 Mención en historia de Instagram (solo imagen o video, sin texto,
+      // y sin plática en curso): silencio total. No se guarda ni se contesta,
+      // así tampoco hay seguimiento. A media plática la foto sí se procesa.
       const canalDelTurno =
         channel ?? ((conversation.metadata as { channel?: string } | null)?.channel as GhlChannel | undefined);
-      if (canalDelTurno === 'IG' && esSoloMediaSinTexto(messageToProcess)) {
+      if (callarMediaSolaDeInstagram(canalDelTurno, messageToProcess, history)) {
         console.log(`[worker] Instagram solo con imagen o video (mención en historia) — no se contesta | contact=${contactId}`);
         return;
       }

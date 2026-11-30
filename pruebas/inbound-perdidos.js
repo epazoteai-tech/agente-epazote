@@ -114,6 +114,19 @@ check('texto antes de la imagen sí se contesta', esSoloMediaSinTexto('Buenas ta
 check('texto normal', esSoloMediaSinTexto('Hola, me puede mandar el menú'), false);
 check('vacío no cuenta', esSoloMediaSinTexto(''), false);
 
+// 30/11/2026: a media plática la foto sola SÍ se procesa (como en WhatsApp);
+// en frío sigue callada (mención en historia).
+const { callarMediaSolaDeInstagram } = require('../dist/services/inbound');
+const AHORA_IG = Date.parse('2026-11-30T01:08:00.000Z');
+const foto = '[el contacto envió una imagen]';
+const charla = (iso) => [{ role: 'user', content: 'hola', ts: '2026-11-29T20:00:00.000Z' }, { role: 'assistant', content: 'hola!', ts: iso }];
+check('IG foto sola en frío (sin historial) → callar', callarMediaSolaDeInstagram('IG', foto, [], AHORA_IG), true);
+check('IG foto sola, última plática hace 3 días → callar', callarMediaSolaDeInstagram('IG', foto, charla('2026-11-27T00:00:00.000Z'), AHORA_IG), true);
+check('IG foto sola a media plática (hace 10 min) → se procesa', callarMediaSolaDeInstagram('IG', foto, charla('2026-11-30T00:58:00.000Z'), AHORA_IG), false);
+check('IG foto con texto en frío → se procesa', callarMediaSolaDeInstagram('IG', `${foto}\nPrecio?`, [], AHORA_IG), false);
+check('WhatsApp foto sola en frío → se procesa', callarMediaSolaDeInstagram('WhatsApp', foto, [], AHORA_IG), false);
+check('Facebook foto sola en frío → se procesa', callarMediaSolaDeInstagram('FB', foto, [], AHORA_IG), false);
+
 console.log('\nEl barrido: a quién le pregunta\n');
 const t = (s) => Date.parse(`2026-10-05T${s}.000Z`);
 const desde = t('17:50:00');

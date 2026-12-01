@@ -29,6 +29,8 @@ module.exports = [
   ['como-llegar',         ['en que edificio estan?', 'y por donde entro?', 'hay estacionamiento?', 'gracias']],
   ['paquete-posada',      ['hola, tienen paquetes para posadas?', 'seriamos como 30 de la oficina', 'y el paquete 2 de cena que trae?', 'ok gracias']],
   ['paquete-posada-ig',   ['hola! que paquetes tienen para eventos navideños?', 'y cuanto cuesta?', 'ok']],
+  ['viernes-posadas',     ['Hola, vi el anuncio de Viernes de Posadas, de que se trata?', 'hay que reservar?', 'va, somos 4, este viernes a las 9 a nombre de Laura']],
+  ['viernes-posada-grupo', ['que es lo de viernes de posadas? queremos hacer la posada de la oficina, somos 25', 'el 11 de diciembre']],
   ['prensa',              ['hola, soy creadora de contenido de comida en Saltillo', 'me gustaria hacer una colaboracion', 'con quien lo veo?']],
 
   // --- Dinero y lo que NO tiene confirmado ---

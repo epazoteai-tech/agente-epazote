@@ -7,9 +7,11 @@
  * las que tocan la base para poder probarlas sin red (pruebas/mesa.js).
  */
 
+import type { PoolClient } from 'pg';
 import { db } from '../db/client';
 import { getConfig } from '../config';
 import { getContact, updateContactName } from './ghl';
+import { removeTagsFromContact } from './ghl-calendar';
 import { pareceNombreReal } from '../nombres';
 import { mensajeDeOrigen, minutosDe, turnoDe } from './reservas';
 import { ChatMessage } from '../types';
@@ -140,14 +142,38 @@ export interface ReservaViva {
   estado: string;
 }
 
+type Consulta = Pick<PoolClient, 'query'>;
+
+/**
+ * Corre `fn` en una transacción con un candado por contacto. Sin él, dos turnos
+ * del mismo contacto casi al mismo tiempo (dos mensajes seguidos, un reintento)
+ * leían los dos "no tiene mesa viva" y metían dos filas: así nacieron varios de
+ * los duplicados que se limpiaron el 30/11/2026.
+ */
+async function conCandadoDelContacto<T>(contactId: string, fn: (q: Consulta) => Promise<T>): Promise<T> {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`reserva:${contactId}`]);
+    const r = await fn(client);
+    await client.query('COMMIT');
+    return r;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 /**
  * La próxima mesa viva (solicitada o confirmada, de hoy en adelante) del
  * contacto. Una sola por contacto: Jorge la pidió así para tener control
  * (13/11/2026), porque el bot volvía a registrar la misma mesa al recibir un
  * "gracias" o una preferencia y la Mesa se llenaba de copias.
  */
-export async function reservaVivaDelContacto(contactId: string, tz: string): Promise<ReservaViva | null> {
-  const { rows } = await db.query(
+export async function reservaVivaDelContacto(contactId: string, tz: string, q: Consulta = db): Promise<ReservaViva | null> {
+  const { rows } = await q.query(
     `SELECT id, to_char(fecha, 'YYYY-MM-DD') AS fecha, hora, personas, estado
        FROM reservas
       WHERE contact_id = $1 AND estado IN ('solicitada', 'confirmada')
@@ -169,21 +195,29 @@ export async function guardarReservaDelBot(
   r: ReservaDelBot,
   tz: string
 ): Promise<{ id: number; accion: 'nueva' | 'cambio' | 'misma' }> {
+  return conCandadoDelContacto(r.contactId, (q) => guardarReservaDelBotEn(q, r, tz));
+}
+
+async function guardarReservaDelBotEn(
+  q: Consulta,
+  r: ReservaDelBot,
+  tz: string
+): Promise<{ id: number; accion: 'nueva' | 'cambio' | 'misma' }> {
   const ocasion = ocasionLimpia(r.ocasion);
   // Si ya tiene una mesa viva, se actualiza esa: nunca una segunda fila.
   // Misma mesa → solo nombre y ocasión, sin tocar el estado (si ya estaba
   // confirmada, sigue confirmada). Otro día, hora o personas → es un cambio
   // y vuelve a "solicitada" para que el equipo la confirme de nuevo.
-  const viva = await reservaVivaDelContacto(r.contactId, tz);
+  const viva = await reservaVivaDelContacto(r.contactId, tz, q);
   if (viva) {
     if (esLaMismaMesa(viva, r)) {
-      await db.query(
+      await q.query(
         `UPDATE reservas SET nombre = $2, ocasion = COALESCE(NULLIF($3, ''), ocasion), actualizado_at = now() WHERE id = $1`,
         [viva.id, r.nombre, ocasion]
       );
       return { id: viva.id, accion: 'misma' };
     }
-    await db.query(
+    await q.query(
       `UPDATE reservas
           SET nombre = $2, fecha = $3, hora = $4, personas = $5, ocasion = $6, turno = $7,
               estado = 'solicitada', confirmada_at = NULL, actualizado_at = now()
@@ -195,7 +229,7 @@ export async function guardarReservaDelBot(
   // Si este contacto ya estaba en la Mesa como escalado sin fecha (pidió mesa,
   // lo atendió una persona y después el bot la registró completa), se completa
   // esa fila en vez de dejar dos tarjetas de la misma familia.
-  const { rows: incompleta } = await db.query(
+  const { rows: incompleta } = await q.query(
     `UPDATE reservas
         SET nombre = $2, fecha = $3, hora = $4, personas = $5, ocasion = $6, turno = $7, actualizado_at = now()
       WHERE id = (
@@ -206,7 +240,7 @@ export async function guardarReservaDelBot(
     [r.contactId, r.nombre, r.fecha, r.hora, r.personas, ocasion, r.turno]
   );
   if (incompleta[0]) return { id: Number(incompleta[0].id), accion: 'cambio' };
-  const { rows } = await db.query(
+  const { rows } = await q.query(
     `INSERT INTO reservas (contact_id, nombre, telefono, fecha, hora, personas, ocasion, turno, origen_mensaje, canal, ctwa_clid, ad_id, ad_name)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'bot', $10, $11, $12)
      RETURNING id`,
@@ -236,29 +270,74 @@ export interface ReservaEscalada {
  * (grupo grande, evento, falla al registrar). Va como "solicitada" con la
  * marca de escalada para que el host la vea en Próximas y la confirme ahí.
  *
- * Si el contacto ya tiene una solicitud viva (la registró el bot y luego pidió
- * a una persona, o se escaló dos veces), se marca y se completa esa misma con
- * lo nuevo, sin borrar lo que ya tenía: una sola tarjeta por familia.
+ * Una sola tarjeta por familia. Se completa la fila viva del contacto en vez
+ * de crear otra cuando:
+ *  - hay una SOLICITADA (de hoy en adelante o sin día): como siempre;
+ *  - hay una CONFIRMADA para el MISMO día que trae la escalada. Antes solo se
+ *    buscaban solicitadas, y una mesa confirmada de 7 que pasó a 12 personas
+ *    quedó en dos filas (#573 y #579, 13/11/2026). Si cambia la hora o las
+ *    personas, vuelve a "solicitada" para que el equipo la confirme otra vez y
+ *    se quita la etiqueta del recordatorio de la confirmación vieja.
+ * Una confirmada de otro día (o una escalada sin día, como una posada para
+ * diciembre de alguien que viene el sábado) es otra mesa: fila nueva.
  */
 export async function guardarReservaEscalada(r: ReservaEscalada, tz: string): Promise<{ id: number; accion: 'nueva' | 'marcada' }> {
-  const ocasion = ocasionLimpia(r.ocasion);
-  const { rows: viva } = await db.query(
-    `UPDATE reservas
-        SET escalada = true, motivo_escalacion = $2,
-            nombre = COALESCE(NULLIF($3, ''), nombre), fecha = COALESCE($4::date, fecha),
-            hora = COALESCE($5, hora), personas = COALESCE($6, personas),
-            ocasion = COALESCE(NULLIF($7, ''), ocasion), turno = COALESCE(NULLIF($8, ''), turno),
-            actualizado_at = now()
-      WHERE id = (
-        SELECT id FROM reservas
-         WHERE contact_id = $1 AND estado = 'solicitada'
-           AND (fecha IS NULL OR fecha >= (now() AT TIME ZONE $9)::date)
-         ORDER BY created_at DESC LIMIT 1)
-      RETURNING id`,
-    [r.contactId, r.motivo, r.nombre, r.fecha, r.hora, r.personas, ocasion, r.turno, tz]
+  const res = await conCandadoDelContacto(r.contactId, (q) => guardarReservaEscaladaEn(q, r, tz));
+  if (res.reconfirmar) {
+    removeTagsFromContact(r.contactId, [ETIQUETA_CONFIRMADA]).catch((e: Error) =>
+      console.warn(`[mesa] no se pudo quitar ${ETIQUETA_CONFIRMADA} | contact=${r.contactId}: ${e.message}`)
+    );
+  }
+  return { id: res.id, accion: res.accion };
+}
+
+/** ¿La escalada cambia día, hora o personas de la mesa ya confirmada? */
+export function escaladaCambiaLaMesa(
+  viva: { fecha: string | null; hora: string | null; personas: number | null },
+  r: { fecha: string | null; hora: string | null; personas: number | null }
+): boolean {
+  const hhmm = (h: string | null) => String(h ?? '').trim().slice(0, 5).padStart(5, '0');
+  return (
+    (r.fecha !== null && r.fecha !== viva.fecha) ||
+    (r.hora !== null && hhmm(r.hora) !== hhmm(viva.hora)) ||
+    (r.personas !== null && r.personas !== viva.personas)
   );
-  if (viva[0]) return { id: Number(viva[0].id), accion: 'marcada' };
-  const { rows } = await db.query(
+}
+
+async function guardarReservaEscaladaEn(
+  q: Consulta,
+  r: ReservaEscalada,
+  tz: string
+): Promise<{ id: number; accion: 'nueva' | 'marcada'; reconfirmar: boolean }> {
+  const ocasion = ocasionLimpia(r.ocasion);
+  const { rows: vivas } = await q.query(
+    `SELECT id, to_char(fecha, 'YYYY-MM-DD') AS fecha, hora, personas, estado
+       FROM reservas
+      WHERE contact_id = $1 AND estado IN ('solicitada', 'confirmada')
+        AND (fecha IS NULL OR fecha >= (now() AT TIME ZONE $2)::date)
+      ORDER BY created_at DESC`,
+    [r.contactId, tz]
+  );
+  const viva =
+    vivas.find((v) => v.estado === 'solicitada') ??
+    vivas.find((v) => v.estado === 'confirmada' && r.fecha !== null && v.fecha === r.fecha);
+  if (viva) {
+    const reconfirmar = viva.estado === 'confirmada' && escaladaCambiaLaMesa(viva, r);
+    await q.query(
+      `UPDATE reservas
+          SET escalada = true, motivo_escalacion = $2,
+              nombre = COALESCE(NULLIF($3, ''), nombre), fecha = COALESCE($4::date, fecha),
+              hora = COALESCE($5, hora), personas = COALESCE($6, personas),
+              ocasion = COALESCE(NULLIF($7, ''), ocasion), turno = COALESCE(NULLIF($8, ''), turno),
+              estado = CASE WHEN $9 THEN 'solicitada' ELSE estado END,
+              confirmada_at = CASE WHEN $9 THEN NULL ELSE confirmada_at END,
+              actualizado_at = now()
+        WHERE id = $1`,
+      [viva.id, r.motivo, r.nombre, r.fecha, r.hora, r.personas, ocasion, r.turno, reconfirmar]
+    );
+    return { id: Number(viva.id), accion: 'marcada', reconfirmar };
+  }
+  const { rows } = await q.query(
     `INSERT INTO reservas (contact_id, nombre, telefono, fecha, hora, personas, ocasion, turno, origen_mensaje, canal,
                            ctwa_clid, ad_id, ad_name, escalada, motivo_escalacion)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'bot', $10, $11, $12, true, $13)
@@ -266,7 +345,7 @@ export async function guardarReservaEscalada(r: ReservaEscalada, tz: string): Pr
     [r.contactId, r.nombre, r.telefono, r.fecha, r.hora, r.personas, ocasion, r.turno, r.origen,
      r.anuncio?.ctwaClid || null, r.anuncio?.adId || null, r.anuncio?.adName || null, r.motivo]
   );
-  return { id: Number(rows[0].id), accion: 'nueva' };
+  return { id: Number(rows[0].id), accion: 'nueva', reconfirmar: false };
 }
 
 /**

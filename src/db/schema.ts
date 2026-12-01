@@ -145,4 +145,28 @@ CREATE TABLE IF NOT EXISTS mesa_intentos (
   actualizado_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 DELETE FROM mesa_intentos WHERE actualizado_at < now() - INTERVAL '1 day';
+
+-- Limpieza única (30/11/2026, pedida por Jorge): filas repetidas de la misma
+-- mesa que el bot creó antes del arreglo del 13/11 (8ce4754) y de la escalada
+-- sobre mesa confirmada (30/11). En cada familia se queda la fila que tiene la
+-- llegada o el consumo: #13, #69, #4, #199, #411, #473, #573, #328. Solo borra
+-- si coinciden id y contacto, es del bot y no tiene consumo; correr de nuevo no
+-- hace nada. Respaldo de las filas en CLIENTES/EPAZOTE/respaldos/.
+DELETE FROM reservas r
+ USING (VALUES
+    (14, 't7eYHL1sJc7bxq0d0gMz'),
+    (25, 'b4LxglmZUppxQfxRl1HG'),
+    (28, 'b4LxglmZUppxQfxRl1HG'),
+    (121, 'acIPnUN8A7TASRDdUyFo'),
+    (200, 'Lytd0RKn6NEw3v9tB58w'),
+    (327, 'lpN0FbAhY84OEgmfwh5y'),
+    (329, 'lpN0FbAhY84OEgmfwh5y'),
+    (412, 'lYyYq7L8N161YOoQuI8U'),
+    (478, 'olxf1On7VqiUEC2Ee0Aq'),
+    (576, 'OnBRXrSfn2LB0iexQ2OM'),
+    (578, 'OnBRXrSfn2LB0iexQ2OM'),
+    (579, 'OnBRXrSfn2LB0iexQ2OM')
+ ) AS d(id, contact_id)
+ WHERE r.id = d.id AND r.contact_id = d.contact_id AND r.canal = 'bot'
+   AND NOT EXISTS (SELECT 1 FROM consumos c WHERE c.reserva_id = r.id);
 `;

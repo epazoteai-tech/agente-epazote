@@ -252,10 +252,9 @@ Cambiado el 27/10/2026 (commit `4aefbb4`), en `src/services/claude.ts`:
   publicado y probado (ver la sección del recordatorio).
 - Meta: revisar `META_DATASET_ID` en Railway contra `2095461901251034`, y decidir si se captura
   el teléfono de los walk-ins (ver "Lo que Meta recibe de verdad").
-- Duplicados del bot en la Mesa (28/10/2026): Jorge iba a correr en Railway
-  `DELETE FROM reservas WHERE id IN (14, 28, 200) AND canal = 'bot' AND total IS NULL;`
-  (debe decir `DELETE 3`). Sin confirmar. Si se repite seguido: botón de borrar en la Mesa
-  solo para reservas sin ticket.
+- ~~Duplicados del bot en la Mesa~~ Resuelto el 30/11/2026 (`9b6a1e2`): se borraron 12 filas repetidas de 8
+  mesas (limpieza única en `schema.ts`, respaldo en `CLIENTES/EPAZOTE/respaldos/`). La escalada ya reconoce la mesa
+  confirmada del mismo día y registrar/escalar corren con candado por contacto.
 - Revisar `cacheR`/`cacheW` en los logs (ver "Costo de la API").
 - Por qué dejó de servir la API key el 27/10: si Anthropic la revocó por filtración, buscar
   dónde quedó expuesta.

@@ -281,8 +281,9 @@ function buildTools(): Anthropic.Tool[] {
       description:
         'Registra una SOLICITUD de reserva y avisa al equipo del restaurante, que es quien la confirma ' +
         'por este mismo chat. NO confirma mesa ni disponibilidad: tú no tienes forma de saber si hay lugar. ' +
-        'Llámala UNA vez, solo cuando ya tengas nombre, fecha, hora y número de personas, y ya hayas hecho ' +
-        'la pregunta final de ocasión u observaciones (o el contacto ya lo haya dicho). Si falta un dato, ' +
+        'Llámala UNA vez, en cuanto tengas nombre, fecha, hora y número de personas: la ocasión no frena el ' +
+        'registro (si no la sabes, va vacía y la preguntas en el mensaje de cierre). Si después el contacto da ' +
+        'la ocasión, llámala otra vez con los mismos datos y el detalle en "ocasion". Si falta un dato, ' +
         'pregúntalo primero. Si devuelve error, sigue exactamente lo que dice su "message".',
       input_schema: {
         type: 'object' as const,
@@ -830,6 +831,10 @@ export async function generateFollowUpMessage(
     `- "Te gustaría que te ayude a reservar una mesa?"\n` +
     `- "Sigues con ganas de venir el sábado? Con gusto te ayudo con la mesa."\n` +
     `- "Te quedó alguna duda? Cómo te puedo apoyar?"\n` +
+    // Caso real (04/12/2026): "Quedaste de preguntar si ibas a venir en la mañana o en la tarde" a
+    // quien solo pidió la ubicación; la clienta contestó molesta "nunca quedé de…".
+    `No le atribuyas nada que no dijo: nada de "quedaste en", "quedaste de", "comentaste que", "buscabas venir". ` +
+    `Si solo pidió un dato (la ubicación, el menú, un horario) y no habló de venir, pregunta abierta y ligera ("Te quedó alguna duda? Con gusto te ayudo"), sin suponer que va a venir ni repetir lo que preguntaste tú. ` +
     `NUNCA preguntes como si ya estuviera reservando: nada de "para cuántas personas te pongo la mesa?", "a qué hora te la dejo?", "para qué día te dejo la mesa?", "me completas los datos?". ` +
     `No le vuelvas a mandar links ni datos que ya tiene. Un solo mensaje corto: saludo + pregunta, y el mensaje TERMINA en la pregunta ` +
     `(nada de relleno después, tipo "con gusto te ayudo con lo que necesites" o "aquí estoy para lo que se te ofrezca").\n` +

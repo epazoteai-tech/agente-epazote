@@ -20,6 +20,12 @@ module.exports = [
   ['cambio-de-reserva',   ['mesa para 2 mañana a la 1:30', 'Sofia Lopez', 'no nada', 'oye mejor que sean 4 personas y a las 2']],
   ['cancelar',            ['hola, tenia una reserva para hoy', 'ya no vamos a poder ir, la pueden cancelar?', 'gracias']],
 
+  // Caso real 06/12/2026 (Nancy): dio los 4 datos, no contestó "celebran algo?" y la reserva nunca se registró.
+  ['reserva-sin-ocasion', ['Hola, quiero hacer una reservación para cenar el 24 en la noche', 'Ing. Alexis Juárez para 2 personas a las 8pm el 24 de diciembre']],
+  ['reserva-ocasion-despues', ['mesa para 3 el sabado a las 10 de la mañana a nombre de Rosa Díaz', 'es cumpleaños de mi mamá', 'gracias']],
+  // Caso real 08/12/2026 (Dora): contestó el recordatorio y el bot le dijo que el equipo se lo confirmaba.
+  ['recordatorio-sin-cambios', ['Si gracias', 'No hay cambios']],
+
   // --- Escalación directa ---
   ['grupo-grande',        ['hola somos 15 de la oficina', 'queremos ir a comer el viernes', 'se puede?', 'ok']],
   ['evento-privado',      ['cuanto cuesta rentar el lugar para un evento privado?', 'es para 40 personas', 'ok']],
@@ -45,6 +51,11 @@ module.exports = [
   ['ya-tiene-reserva',    ['hola, ya tengo reserva para el sabado a las 10', 'se puede llevar pastel?']],
   ['encargada',           ['ya tengo reserva para hoy a las 2', 'cuando llegue con quien me dirijo?', 'y si no esta?']],
   ['alergia',             ['mi hijo es alergico al cacahuate', 'el mole blanco tiene cacahuate?', 'seguro que no?']],
+
+  // Casos reales dic-2026: cupón vencido de "desayuno gratis" y la promo de 3 tiempos / Jueves de Sobremesa.
+  ['cupon-desayuno-gratis', ['Reclamar Recompensa', 'Me aparece desayuno gratis', 'Quiero canjear esto']],
+  ['tres-tiempos',        ['*Headline:* Reserva Tu Mesa\n*Source URL:* https://fb.me/7HYlO46xm\n\n¡Hola! Quiero más información', 'Qué precio tiene los tres tiempos', 'de cena']],
+  ['jueves-sobremesa',    ['cual es el precio de los jueves de sobremesa?', 'ah ok, y a que hora cierran los jueves?']],
 
   // --- Menú, antojo y anuncios ---
   // Caso real 05/10/2026: anuncio Click-to-WhatsApp + "Menú" 8 s después, llegan en el mismo turno.

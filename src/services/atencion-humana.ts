@@ -26,6 +26,15 @@ import { fechaGhlAMs } from '../fechas';
 /** Minutos que el bot se calla después del último mensaje escrito por una persona. */
 export const VENTANA_HUMANO_MIN = 120;
 
+/**
+ * Ventana larga: si una persona del equipo lleva una plática (2 o más mensajes
+ * a mano en las últimas 6 h), el bot se sigue callando aunque el último sea de
+ * hace más de 2 h. Caso real (Epazote, 05/12/2026): Mónica cotizaba una posada,
+ * la clienta preguntó 3.5 h después y el bot le contestó encima de Mónica.
+ */
+export const VENTANA_HUMANO_LARGA_MIN = 360;
+export const MENSAJES_PARA_VENTANA_LARGA = 2;
+
 export const PREFIJO_HUMANO = '[Escrito a mano por una persona del equipo]: ';
 
 const norm = (t: string) =>
@@ -96,7 +105,8 @@ export function filtrarMensajesDePersona(
   idsDelBot: Set<string> = new Set(),
   ahoraMs: number = Date.now()
 ): MensajeDePersona[] {
-  const desde = ahoraMs - VENTANA_HUMANO_MIN * 60 * 1000;
+  const desde = ahoraMs - VENTANA_HUMANO_LARGA_MIN * 60 * 1000;
+  const desdeCorta = ahoraMs - VENTANA_HUMANO_MIN * 60 * 1000;
   const delBot = history
     .filter((m) => m.role === 'assistant' && m.origen !== 'humano')
     .map((m) => norm(m.content));
@@ -105,7 +115,7 @@ export function filtrarMensajesDePersona(
     .filter((m) => m.direction === 'inbound')
     .map((m) => fechaGhlAMs(m.dateAdded, tz))
     .filter((t) => !isNaN(t));
-  return msgs
+  const enVentana = msgs
     .filter((m) => {
       if (m.direction !== 'outbound') return false;
       if (!m.messageType || m.messageType.startsWith('TYPE_ACTIVITY')) return false;
@@ -126,6 +136,10 @@ export function filtrarMensajesDePersona(
       ts: new Date(fechaGhlAMs(m.dateAdded, tz)).toISOString(),
     }))
     .sort((a, b) => a.ts.localeCompare(b.ts));
+  // Dentro de las 2 h basta un mensaje; de 2 a 6 h, solo si la persona lleva la
+  // plática (varios mensajes a mano), no un "hola" suelto.
+  const hayReciente = enVentana.some((h) => Date.parse(h.ts) >= desdeCorta);
+  return hayReciente || enVentana.length >= MENSAJES_PARA_VENTANA_LARGA ? enVentana : [];
 }
 
 /** Los que todavía no están guardados en el historial (para no duplicarlos). */

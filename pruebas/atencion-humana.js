@@ -79,5 +79,23 @@ check('menú de las posadas no es el menú de diario', pideMenu('Mándame foto d
 check('menú navideño tampoco', pideMenu('tienen menú navideño?'), false);
 check('el menú normal sí', pideMenu('me pasas el menú?'), true);
 
+// 05/12/2026: Mónica cotizaba una posada y el bot contestó 3.5 h después encima de ella.
+const ahoraD = t('2026-12-05T20:11:00Z');
+const mony = (id, iso, body) => ({ id, direction: 'outbound', messageType: 'TYPE_WHATSAPP', body, dateAdded: iso });
+check('Mónica lleva la plática (3 mensajes hace 3.5 h) → el bot se calla',
+  filtrarMensajesDePersona([mony('a', '2026-12-05T16:23:00Z', 'Hola Damaris, soy Mónica'), mony('b', '2026-12-05T16:24:00Z', 'Te envío los paquetes'), mony('c', '2026-12-05T16:46:00Z', 'El desayuno es de 8 a 1:30')], [], 'America/Monterrey', new Set(), ahoraD).length > 0, true);
+check('un solo mensaje a mano hace 3.5 h → el bot contesta',
+  filtrarMensajesDePersona([mony('a', '2026-12-05T16:40:00Z', 'Hola, soy Mónica')], [], 'America/Monterrey', new Set(), ahoraD).length, 0);
+check('mensajes a mano de hace 7 h → el bot contesta',
+  filtrarMensajesDePersona([mony('a', '2026-12-05T13:00:00Z', 'uno'), mony('b', '2026-12-05T13:05:00Z', 'dos')], [], 'America/Monterrey', new Set(), ahoraD).length, 0);
+check('un mensaje a mano hace 1 h → el bot se calla',
+  filtrarMensajesDePersona([mony('a', '2026-12-05T19:11:00Z', 'Hola, soy Mónica')], [], 'America/Monterrey', new Set(), ahoraD).length, 1);
+
+const { diceQueEscalo } = require('../dist/services/reservas');
+check('"Ya le paso tus datos a Mónica" → dice que escaló', diceQueEscalo('Ya le paso tus datos para que te escriba por aquí'), true);
+check('"Ya le avisé al equipo" → dice que escaló', diceQueEscalo('Listo! Ya le avisé al equipo con tu número'), true);
+check('"Te paso el menú" no es escalar', diceQueEscalo('Te paso el menú: https://x/menu.pdf'), false);
+check('"Escríbenos por WhatsApp" no es escalar', diceQueEscalo('Para armar tu paquete escríbenos por WhatsApp al 844 138 6411'), false);
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo bien');
 process.exit(fallas ? 1 : 0);

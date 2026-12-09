@@ -239,6 +239,17 @@ Cambiado el 27/10/2026 (commit `4aefbb4`), en `src/services/claude.ts`:
   si hay plática en las últimas 48 h (`callarMediaSolaDeInstagram`); en frío sigue callada
   (menciones en historias, regla del 11/11). GHL no marca distinto una mención de una foto.
 
+- **2026-12-09 (revisión de conversaciones de diciembre):** (1) se registra en cuanto hay nombre, fecha,
+  hora y personas; "Celebran algo?" va al final del cierre y la respuesta se guarda llamando
+  `registrar_reserva` con los mismos datos (la rama `esLaMismaMesa` no re-avisa a Mony). Antes, quien no
+  contestaba la ocasión se quedaba sin reserva. (2) Cupones/recompensas no confirmados → nunca se validan,
+  se escala. (3) "3 tiempos" = paquetes de posada: el bot da rangos ($235–290 desayuno, $650–750
+  comida/cena) y escala; "Jueves de Sobremesa" = carta normal sin precio especial. (4) El bot se calla 6 h
+  si una persona del equipo lleva 2+ mensajes a mano en ese lapso (`VENTANA_HUMANO_LARGA_MIN`).
+  (5) Si dice "ya le pasé tus datos" sin llamar `escalar_a_humano`, se escala en código
+  (`diceQueEscalo`), salvo escalación en las últimas 72 h. (6) El seguimiento no atribuye cosas que
+  el contacto no dijo ("quedaste de…").
+
 ## Pendientes vivos (ver `PENDIENTES.md` para el detalle)
 
 - Gustavo: facturación y bebidas de comidas y cenas.

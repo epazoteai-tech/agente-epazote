@@ -297,6 +297,15 @@ export function diceQueRegistro(text: string): boolean {
 }
 
 /**
+ * El texto dice que ya le pasó el caso a una persona del equipo (para cruzarlo
+ * con escalar_a_humano). Caso real del 09/12/2026 en pruebas: "Ya le paso tus
+ * datos a Mónica para que te escriba" sin llamar la tool; nadie se entera.
+ */
+export function diceQueEscalo(text: string): boolean {
+  return /\b(le|les) (pas[eé]|paso|avis[eé]|aviso|compart[ií]|comparto) (tus|sus|su|tu) (datos|mensaje|informaci[oó]n|solicitud|caso|n[uú]mero)|ya (le|les) avis[eé]/i.test(text);
+}
+
+/**
  * Mensaje con el que el contacto ABRIÓ la sesión actual: el primero suyo
  * después de 24h o más sin actividad. Es el que trae el texto precargado del
  * wa.link de cada creativo ("vengo del video del cabrito"), o sea el origen de

@@ -212,7 +212,7 @@ follow_ups:
 
 # ===========================================================================
 # Escalación: grupos grandes, eventos, facturación especial, prensa/colabs,
-# quejas y quien pida una persona. El bot se calla solo 2h cuando alguien del
+# quejas y quien pida una persona. El bot se calla 2h (6h si lleva la plática) cuando alguien del
 # equipo escribe a mano en la conversación (src/services/atencion-humana.ts).
 # ===========================================================================
 

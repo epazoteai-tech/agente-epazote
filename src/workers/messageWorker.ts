@@ -52,7 +52,7 @@ import {
 import { contactoBloqueadoAsync, bloquearContacto } from '../blocklist';
 import { esMensajeRepetidoDeBot, REPETICIONES_DE_BOT } from '../loop-guard';
 import { pareceNombreReal } from '../nombres';
-import { validarReserva, mensajeDeOrigen, quitarConfirmacionDeMesa, diceQueRegistro, asegurarMenu, quitarCalificativos, fechaLarga, horaLegible } from '../services/reservas';
+import { validarReserva, mensajeDeOrigen, quitarConfirmacionDeMesa, diceQueRegistro, diceQueEscalo, asegurarMenu, quitarCalificativos, fechaLarga, horaLegible } from '../services/reservas';
 import { guardarReservaDelBot, datosParaLaMesa, guardarEscaladaEnMesa, ETIQUETA_CONFIRMADA, reservaVivaDelContacto, esLaMismaMesa, ocasionLimpia } from '../services/mesa';
 
 /**
@@ -2102,6 +2102,28 @@ export async function startMessageWorker(concurrency = 5) {
               turn
             ).catch(() => {});
           }
+        }
+      }
+
+      // 3.6b Dijo que ya le pasó el caso al equipo sin llamar escalar_a_humano:
+      // se escala en código para que la promesa sea verdad (nadie recibe aviso
+      // si no hay tag). Solo si en este turno no escaló ni registró.
+      if (!turn.escalado && !turn.reservaRegistrada && getConfig().escalation && diceQueEscalo(replyText)) {
+        // "Ya le avisé" también se dice al repetir que el equipo ya lo tiene:
+        // si ya se escaló hace poco, no se vuelve a avisar.
+        const escAt = Date.parse(String((await getMeta(contactId)).ultima_escalacion_at ?? ''));
+        if (!isNaN(escAt) && Date.now() - escAt < 72 * 3600 * 1000) {
+          console.log(`[escalar] dijo que avisó y ya estaba escalado (${new Date(escAt).toISOString()}) | contact=${contactId}`);
+        } else {
+        console.warn(`[escalar] dijo que avisó al equipo sin escalar — se escala en código | contact=${contactId}`);
+        await handleEscalarAHumano(
+          {
+            motivo_escalacion:
+              `El bot le dijo al contacto que ya pasó su caso al equipo. Último mensaje del contacto: "${messageToProcess.slice(0, 200)}"`,
+          },
+          contactId,
+          turn
+        ).catch((err) => console.warn(`[escalar] escalación en código falló: ${(err as Error).message}`));
         }
       }
 

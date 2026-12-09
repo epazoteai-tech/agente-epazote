@@ -36,7 +36,7 @@ business:
 
     Dos momentos: desayunos de cocina tradicional de origen, y comidas y cenas
     de cocina mexicana contemporánea (menú nuevo). El menú de desayunos se sirve
-    hasta las 2:00 pm; de ahí en adelante, comidas y cenas.
+    hasta la 1:30 pm y el de comidas y cenas desde la 1:00 pm.
 
     Formas de pago: efectivo, tarjeta y transferencia.
 
@@ -135,11 +135,12 @@ reservations:
     viernes: ["08:00-24:00"]
     sabado: ["08:00-24:00"]
     domingo: ["08:00-20:00"]
-  # El menú de desayunos termina a las 2:00 pm (Gustavo, 29/09/2026). Si cambia,
-  # cámbialo también en business.description.
+  # Desayunos hasta la 1:30 pm y comida desde la 1:00 pm (Jorge, 09/12/2026; antes
+  # 2:00 pm). De 1:00 a 1:30 hay los dos menús: la reserva cuenta como comida.
+  # Si cambia, cámbialo también en business.description y en prompt.md.
   turnos:
-    - { nombre: desayuno, desde: "08:00", hasta: "14:00" }
-    - { nombre: comida, desde: "14:00", hasta: "18:00" }
+    - { nombre: desayuno, desde: "08:00", hasta: "13:00" }
+    - { nombre: comida, desde: "13:00", hasta: "18:00" }
     - { nombre: cena, desde: "18:00", hasta: "24:00" }
   stage: Reserva registrada
   # Menús en PDF (public/menu, servidos sin PIN). El prompt los renderiza de

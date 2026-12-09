@@ -379,7 +379,7 @@ export function asegurarMenu(
 const CALIFICATIVO = new RegExp(
   '\\s+(?:es|son|está|están)\\s+' +
     '(?:(?:uno|una)\\s+de\\s+(?:los|las)\\s+|de\\s+(?:los|las)\\s+)?' +
-    '(?:favorit[oa]s?|consentid[oa]s?|más\\s+pedid[oa]s?|lo\\s+que\\s+más\\s+piden|una\\s+delicia|increíble|delicios[oa]s?|buenísim[oa]s?|de\\s+lo\\s+mejor|(?:platos?|platillos?)\\s+que\\s+más\\s+[^\\s:.,!?]+)' +
+    '(?:favorit[oa]s?|consentid[oa]s?|más\\s+pedid[oa]s?|lo\\s+que\\s+más\\s+piden|una\\s+delicia|increíble|delicios[oa]s?|buenísim[oa]s?|muy\\s+(?:buen[oa]s?|ric[oa]s?)|de\\s+lo\\s+mejor|(?:platos?|platillos?)\\s+que\\s+más\\s+[^\\s:.,!?]+)' +
     '[^.!?:\\n]*',
   'gi'
 );

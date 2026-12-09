@@ -98,6 +98,8 @@ for (const [ent, esp] of [
   ['El *Machacado Epazote* salseado en sartén de hierro con salsa roja tatemada, uno de los favoritos para desayunar. El menú de desayunos se sirve hasta las 2:00 pm.', 'El *Machacado Epazote* salseado en sartén de hierro con salsa roja tatemada. El menú de desayunos se sirve hasta las 2:00 pm.'],
   ['Tenemos el *Ceviche de pescado*, robalo fresco en leche de tigre. El menú nuevo está buenísimo.\n\nPara qué día lo estás pensando?', 'Tenemos el *Ceviche de pescado*, robalo fresco en leche de tigre.\n\nPara qué día lo estás pensando?'],
   ['El menú de desayunos se sirve hasta las 2:00 pm.', null],
+  // 09/12/2026: "está muy bueno" se colaba.
+  ['Para desayunar, el *Machacado Epazote* está muy bueno: salseado en sartén de hierro ($289).', 'Para desayunar, el *Machacado Epazote*: salseado en sartén de hierro ($289).'],
   ['Qué gusto, que lo disfruten mucho! 😊', null],
 ]) {
   const o = quitarCalificativos(ent).text;

@@ -21,7 +21,10 @@ module.exports = [
   ['cancelar',            ['hola, tenia una reserva para hoy', 'ya no vamos a poder ir, la pueden cancelar?', 'gracias']],
 
   // Caso real 06/12/2026 (Nancy): dio los 4 datos, no contestó "celebran algo?" y la reserva nunca se registró.
-  ['reserva-sin-ocasion', ['Hola, quiero hacer una reservación para cenar el 24 en la noche', 'Ing. Alexis Juárez para 2 personas a las 8pm el 24 de diciembre']],
+  ['reserva-sin-ocasion', ['Hola, quiero hacer una reservación para cenar el sábado en la noche', 'Ing. Alexis Juárez para 2 personas a las 8pm']],
+  // 09/12/2026: la cena del 24 va directo con Mónica, aunque sea mesa para 2.
+  ['cena-24',             ['Hola, quiero reservar para la cena del 24 de diciembre, somos 2 a las 8pm', 'y cuanto cuesta?']],
+  ['anticipo-posada',     ['tienen paquetes para posada? somos 12', 'y con cuanto se aparta?']],
   ['reserva-ocasion-despues', ['mesa para 3 el sabado a las 10 de la mañana a nombre de Rosa Díaz', 'es cumpleaños de mi mamá', 'gracias']],
   // Caso real 08/12/2026 (Dora): contestó el recordatorio y el bot le dijo que el equipo se lo confirmaba.
   ['recordatorio-sin-cambios', ['Si gracias', 'No hay cambios']],
@@ -56,6 +59,7 @@ module.exports = [
   ['cupon-desayuno-gratis', ['Reclamar Recompensa', 'Me aparece desayuno gratis', 'Quiero canjear esto']],
   ['tres-tiempos',        ['*Headline:* Reserva Tu Mesa\n*Source URL:* https://fb.me/7HYlO46xm\n\n¡Hola! Quiero más información', 'Qué precio tiene los tres tiempos', 'de cena']],
   ['jueves-sobremesa',    ['cual es el precio de los jueves de sobremesa?', 'ah ok, y a que hora cierran los jueves?']],
+  ['horario-desayuno',    ['hasta que hora es el desayuno?', 'y a que hora empieza la comida?']],
 
   // --- Menú, antojo y anuncios ---
   // Caso real 05/10/2026: anuncio Click-to-WhatsApp + "Menú" 8 s después, llegan en el mismo turno.

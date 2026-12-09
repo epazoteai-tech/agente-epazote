@@ -249,6 +249,10 @@ Cambiado el 27/10/2026 (commit `4aefbb4`), en `src/services/claude.ts`:
   (5) Si dice "ya le pasé tus datos" sin llamar `escalar_a_humano`, se escala en código
   (`diceQueEscalo`), salvo escalación en las últimas 72 h. (6) El seguimiento no atribuye cosas que
   el contacto no dijo ("quedaste de…").
+- **2026-12-09 (decisiones de Jorge):** desayunos hasta la 1:30 pm y comida desde la 1:00 pm (turnos del
+  yaml: desayuno 8–13, comida 13–18); la cena del 24 de diciembre va directo con Mónica (escala, no
+  registra, no da precios); el anticipo de paquetes es del 30% (la imagen de los paquetes dice 50%: mal);
+  Jueves de Sobremesa está en pausa.
 
 ## Pendientes vivos (ver `PENDIENTES.md` para el detalle)
 

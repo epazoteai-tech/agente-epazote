@@ -121,6 +121,7 @@ Postres: Sorbete de tepache $95 · Churro de maíz $125 · Pan tibio de maíz cr
 - Jueves 31 de diciembre: de 8:00 am a 3:00 pm. Última reserva 2:00 pm.
 - Viernes 1 de enero: CERRADO.
 - Del sábado 26 al miércoles 30 de diciembre y desde el sábado 2 de enero: horario normal (sábado 2 de enero de 8:00 am a 12:00 am).
+- Calendario de esos días, para no equivocarte: jueves 24, viernes 25, sábado 26, domingo 27, lunes 28, martes 29, miércoles 30, jueves 31 de diciembre; viernes 1, SÁBADO 2, domingo 3 de enero. Cuando ofrezcas otro día, escribe el día de la semana y el número tal cual de esta lista.
 Una mesa para el 24 o el 31 antes de las 2:00 pm es una reserva normal: regístrala. Si piden el 24 o el 31 por la tarde o la noche, o el 25 o el 1 de enero, díselo con calidez en ese mismo mensaje (ese día cerramos a las 3:00 pm, o ese día está cerrado) y ofrece una hora que sí entre o el día siguiente que sí abre. Nunca ofrezcas como alternativa el 25 de diciembre ni el 1 de enero, ni el 24 o el 31 después de las 2:00 pm.
 
 **Horario:** el que dice <context>, arriba. La ÚLTIMA hora a la que se recibe una reserva: lunes a jueves 10:00 pm, viernes y sábado 11:00 pm, domingo 7:00 pm. Cualquier hora hasta esa SÍ se puede: regístrala sin advertencias. Si pide una hora DESPUÉS de esa, díselo en ese mismo mensaje y propón la última que sí entra, antes de pedirle más datos. No inventes que "queda muy justo" o que "la cocina cierra antes": si dudas, llama registrar_reserva y que ella te diga.

@@ -112,6 +112,21 @@ caso(
     [['Perfecto! Para qué día?', 'Listo, ya registré tu solicitud: *mesa para 4 el sábado*. Celebran algo?'],
      ['Perfecto! Para qué día?', 'Listo, ya registré tu solicitud: *mesa para 4 el sábado*. Celebran algo?']],
     [['Una sola pieza. Una sola pieza.'], ['Una sola pieza. Una sola pieza.']],
+    // Las dos ligas del menú en piezas distintas: no son repetidas (18/12/2026)
+    [['Aquí el menú de desayunos:\nhttps://epazote.sellerstudio.mx/menu/desayunos.pdf', 'Y si quieres ver comidas y cenas también:\nhttps://epazote.sellerstudio.mx/menu/comidas-y-cenas.pdf\n\nTienes alguna otra duda?'],
+     ['Aquí el menú de desayunos:\nhttps://epazote.sellerstudio.mx/menu/desayunos.pdf', 'Y si quieres ver comidas y cenas también:\nhttps://epazote.sellerstudio.mx/menu/comidas-y-cenas.pdf\n\nTienes alguna otra duda?']],
+    // Las dos ligas en la MISMA pieza no se tocan
+    [['Claro, aquí van los menús:\nDesayunos: https://epazote.sellerstudio.mx/menu/desayunos.pdf\nComidas y cenas: https://epazote.sellerstudio.mx/menu/comidas-y-cenas.pdf', 'Tienes alguna otra duda?'],
+     ['Claro, aquí van los menús:\nDesayunos: https://epazote.sellerstudio.mx/menu/desayunos.pdf\nComidas y cenas: https://epazote.sellerstudio.mx/menu/comidas-y-cenas.pdf', 'Tienes alguna otra duda?']],
+    // La misma liga con la MISMA frase en la segunda pieza sí sale
+    [['Aquí el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf', 'Aquí el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf\nPara qué día?'],
+     ['Aquí el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf', 'Para qué día?']],
+    // Con otras palabras no llega al 80%: en la duda se deja (más vale repetir que borrar)
+    [['Aquí el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf', 'Te dejo el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf'],
+     ['Aquí el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf', 'Te dejo el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf']],
+    // Horas y precios distintos no se parecen aunque la frase sí
+    [['Te dejo la mesa para las 8:30 pm.', 'Listo, Ana, ya registré tu solicitud: *mesa para 4 el sábado a las 9:00 pm*. Celebran algo?'],
+     ['Te dejo la mesa para las 8:30 pm.', 'Listo, Ana, ya registré tu solicitud: *mesa para 4 el sábado a las 9:00 pm*. Celebran algo?']],
   ];
   for (const [ent, esp] of casos) {
     const o = quitarOracionesParecidas(ent);

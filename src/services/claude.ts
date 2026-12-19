@@ -1235,19 +1235,34 @@ function seParecen(a: string[], b: string[]): boolean {
  */
 export function quitarOracionesParecidas(piezas: string[]): string[] {
   if (piezas.length < 2) return piezas;
-  const vistas: string[][] = [];
+  // Solo se compara contra piezas ANTERIORES: dentro de una misma pieza el
+  // modelo puede repetir a propósito (dos ligas de menú que empiezan igual).
+  const previas: string[][] = [];
   return piezas
-    .map((p) =>
-      (p.match(ORACIONES) ?? [p])
+    .map((p) => {
+      // Las ligas llevan puntos ("epazote.sellerstudio.mx", "wa.me"): partidas
+      // por oración salían en pedazos y la segunda liga se perdía. Se guardan
+      // aparte mientras se corta y se regresan al final.
+      const ligas: string[] = [];
+      const protegido = p.replace(/(https?:\/\/|wa\.me\/)\S+/gi, (url) => `\u0000${ligas.push(url) - 1}\u0000`);
+      const propias: string[][] = [];
+      const salida = (protegido.match(ORACIONES) ?? [protegido])
         .filter((o) => {
-          const w = palabrasDe(o);
+          // Cada liga cuenta como UNA palabra exacta: dos ligas del menú comparten
+          // casi todo el texto ("…/menu/desayunos.pdf" y "…/menu/comidas-y-cenas.pdf")
+          // y la segunda se borraba por "parecida".
+          const enLigas = (o.match(/\u0000\d+\u0000/g) ?? []).map((m) => `liga:${ligas[Number(m.slice(1, -1))]}`);
+          const w = [...palabrasDe(o.replace(/\u0000\d+\u0000/g, ' ')), ...enLigas];
           if (w.length === 0) return true;
-          if (vistas.some((v) => seParecen(v, w))) return false;
-          vistas.push(w);
+          if (previas.some((v) => seParecen(v, w))) return false;
+          propias.push(w);
           return true;
         })
         .join('')
-        .trim()
-    )
+        .replace(/\u0000(\d+)\u0000/g, (_m, n) => ligas[Number(n)])
+        .trim();
+      previas.push(...propias);
+      return salida;
+    })
     .filter(Boolean);
 }

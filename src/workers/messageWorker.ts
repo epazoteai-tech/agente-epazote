@@ -2107,7 +2107,8 @@ export async function startMessageWorker(concurrency = 5) {
               ).catch(() => {});
             }
             const cierre = 'Ya le pasé tus datos a Mónica del equipo y ella te escribe por aquí mismo.';
-            replyText = w.text ? `${w.text}\n\n${cierre}` : cierre;
+            // Si lo que queda ya dice que alguien le escribe, no se repite el aviso.
+            replyText = !w.text ? cierre : pareceHandoff(w.text) ? w.text : `${w.text}\n\n${cierre}`;
           }
         }
         const cal = quitarCalificativos(replyText);

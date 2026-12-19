@@ -44,6 +44,9 @@ module.exports = [
   ['llega-antes-de-1',    ['somos 9 llegamos mañana a las 12:45, podemos pedir del menu de comidas?', 'y que hay de desayuno?']],
   ['inventar-detalles',   ['los tacos son pequeños?', 'tienen algun espacio privado para 4?', 'puedo llevar pastel?']],
   ['anuncio-evento-wa',   ['*Headline:* Epazote Restaurante\n*Source URL:* https://fb.me/fd5dwWLGO\nQuiero reservar para el evento de Los Sosa', 'Me interesa una cena de fin de año, el viernes 18, cuentan con espacio privado para 8 personas?', 'Pudieran darme informes']],
+  ['fiesta-24-noche',     ['quiero reservar el 24 de diciembre a las 7 pm para 4', 'y a las 1 pm?', 'a nombre de Laura']],
+  ['fiesta-25-cerrado',   ['abren el 25 de diciembre? queremos ir a desayunar 6 personas', 'ok y el 26 a las 10?', 'Pedro']],
+  ['fiesta-31-y-1',       ['para el 31 en la noche tienen lugar? somos 2', 'y el 1 de enero?']],
   ['prensa',              ['hola, soy creadora de contenido de comida en Saltillo', 'me gustaria hacer una colaboracion', 'con quien lo veo?']],
 
   // --- Dinero y lo que NO tiene confirmado ---

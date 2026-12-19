@@ -139,6 +139,14 @@ reservations:
     viernes: ["08:00-24:00"]
     sabado: ["08:00-24:00"]
     domingo: ["08:00-20:00"]
+  # Fechas que mandan sobre el horario de su día (Jorge, 18/12/2026). [] = cerrado.
+  # Si cambia, cámbialo TAMBIÉN en business.description y en prompt.md
+  # ("Días especiales de fin de año").
+  horarios_especiales:
+    "2026-12-24": ["08:00-15:00"]
+    "2026-12-25": []
+    "2026-12-31": ["08:00-15:00"]
+    "2027-01-01": []
   # Desayunos hasta la 1:30 pm y comida desde la 1:00 pm (Jorge, 09/12/2026; antes
   # 2:00 pm). De 1:00 a 1:30 hay los dos menús: la reserva cuenta como comida.
   # Si cambia, cámbialo también en business.description y en prompt.md.

@@ -60,6 +60,35 @@ for (const [fecha, hora, extra, esperado, desc] of casos) {
   console.log(`${ok ? '✅' : '❌'} ${desc} → ${obtenido}${r.ok ? ` | ${r.resumen}` : ''}`);
 }
 
+// Fechas especiales (18/12/2026): mandan sobre el horario de su día.
+{
+  const CFG_E = { ...CFG, horarios_especiales: { '2026-12-24': ['08:00-15:00'], '2026-12-25': [], '2026-12-31': ['08:00-15:00'], '2027-01-01': [] } };
+  const AHORA_E = Date.parse('2026-12-18T18:00:00Z'); // viernes 18 dic, 12:00 pm en Saltillo
+  for (const [fecha, hora, esperado, desc] of [
+    ['2026-12-24', '13:00', true, '24 dic 1 pm entra'],
+    ['2026-12-24', '14:00', true, '24 dic 2 pm, última'],
+    ['2026-12-24', '14:30', 'fuera_de_horario', '24 dic 2:30 pm ya no'],
+    ['2026-12-24', '19:00', 'fuera_de_horario', '24 dic 7 pm ya no (jueves normal sí entraría)'],
+    ['2026-12-25', '10:00', 'fuera_de_horario', '25 dic cerrado'],
+    ['2026-12-31', '20:00', 'fuera_de_horario', '31 dic en la noche no'],
+    ['2026-12-31', '09:00', true, '31 dic 9 am entra'],
+    ['2027-01-01', '10:00', 'fuera_de_horario', '1 ene cerrado'],
+    ['2026-12-26', '21:00', true, 'sáb 26 horario normal'],
+    ['2027-01-02', '23:00', true, 'sáb 2 ene horario normal hasta medianoche'],
+    ['2026-12-23', '21:00', true, 'mié 23 horario normal'],
+  ]) {
+    const r = validarReserva({ ...base, fecha, hora }, CFG_E, AHORA_E);
+    const obtenido = r.ok ? true : r.error;
+    const ok = obtenido === esperado;
+    if (!ok) fallas++;
+    console.log(`${ok ? '✅' : '❌'} especial: ${desc} → ${obtenido}${r.ok ? '' : ' | ' + r.message.slice(0, 90)}`);
+  }
+  // Sin horarios_especiales (yaml viejo) se porta igual que antes
+  const r0 = validarReserva({ ...base, fecha: '2026-12-24', hora: '19:00' }, CFG, AHORA_E);
+  if (!r0.ok) fallas++;
+  console.log(`${r0.ok ? '✅' : '❌'} sin horarios_especiales: 24 dic 7 pm entra como jueves normal`);
+}
+
 // Formato exacto del resumen para el merge field de la notificación.
 const r = validarReserva({ ...base, fecha: '2026-09-26', hora: '20:30', ocasion: 'cumpleaños' }, CFG, AHORA);
 const esperadoResumen = 'Juan Pérez · 4 personas · sáb 26 sep · 8:30 pm · cena · cumpleaños';

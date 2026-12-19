@@ -252,6 +252,11 @@ const ReservationsSchema = z
     ultima_reserva_antes_de_cierre_min: z.number().int().min(0).default(0),
     // Horario del restaurante por día. Día ausente o lista vacía = cerrado.
     horario: z.record(z.string(), z.array(VentanaReservaSchema)),
+    // Opcional: fechas que mandan sobre el horario de su día de la semana
+    // (feriados, cierres temprano). "YYYY-MM-DD": ventanas; [] = cerrado.
+    horarios_especiales: z
+      .record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'reservations.horarios_especiales: la fecha va como YYYY-MM-DD'), z.array(VentanaReservaSchema))
+      .default({}),
     // Cómo se nombra el turno según la hora (solo para el resumen). [desde, hasta).
     turnos: z
       .array(z.object({ nombre: z.string().min(1), desde: z.string(), hasta: z.string() }))

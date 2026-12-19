@@ -168,8 +168,11 @@ export function validarReserva(
     };
   }
 
+  // Una fecha especial (feriado, cierre temprano) manda sobre su día de la semana.
+  const especial = cfg.horarios_especiales?.[s.fecha];
   const nombreDia = Object.keys(cfg.horario).find((k) => DIAS[k.trim().toLowerCase()] === dia);
-  const ventanas = nombreDia ? cfg.horario[nombreDia] : [];
+  const ventanas = especial ?? (nombreDia ? cfg.horario[nombreDia] : []);
+  const elDia = especial ? `${fechaLarga(s.fecha)} (día especial)` : NOMBRE_DIA[dia];
   const describeHorario = ventanas.length
     ? ventanas
         .map((v) => {
@@ -189,12 +192,12 @@ export function validarReserva(
       ok: false,
       error: 'fuera_de_horario',
       message: ventanas.length
-        ? `El ${NOMBRE_DIA[dia]} el restaurante abre ${describeHorario}` +
+        ? `El ${elDia} el restaurante abre ${describeHorario}` +
           (cfg.ultima_reserva_antes_de_cierre_min > 0
             ? `, y la última reserva se recibe ${cfg.ultima_reserva_antes_de_cierre_min} minutos antes del cierre`
             : '') +
           `. ${horaLegible(minutos)} queda fuera. Díselo con calidez y proponle una hora dentro del horario. No registres nada todavía.`
-        : `El ${NOMBRE_DIA[dia]} el restaurante no abre. Díselo con calidez y proponle otro día. No registres nada todavía.`,
+        : `El ${elDia} el restaurante no abre. Díselo con calidez y proponle otro día que sí abra. No registres nada todavía.`,
     };
   }
 

@@ -9,7 +9,7 @@
  * inferido por la hora y el formato del resumen de la notificación.
  */
 const path = require('path');
-const { validarReserva, mensajeDeOrigen, quitarConfirmacionDeMesa, diceQueRegistro, fechaLarga, pideMenu, asegurarMenu, quitarCalificativos } = require(path.join(__dirname, '..', 'dist', 'services', 'reservas.js'));
+const { validarReserva, mensajeDeOrigen, quitarConfirmacionDeMesa, quitarMandarAWhatsApp, diceQueRegistro, fechaLarga, pideMenu, asegurarMenu, quitarCalificativos } = require(path.join(__dirname, '..', 'dist', 'services', 'reservas.js'));
 
 const CFG = {
   timezone: 'America/Monterrey',
@@ -108,6 +108,22 @@ for (const [ent, esp] of [
 // "Nos vemos el domingo" a una mesa que nadie ha confirmado (05/10/2026)
 check('"Nos vemos el domingo!" se quita', quitarConfirmacionDeMesa('Nos vemos el domingo! 😊').quitadas.length === 1);
 check('"Si se animan, nos vemos pronto" no se toca', quitarConfirmacionDeMesa('Si se animan, nos vemos pronto 😊').quitadas.length === 0);
+
+// 18/12/2026: la red con el estado real de la mesa (ContextoDeMesa)
+const SIN = { confirmada: false, pendiente: false }, PEND = { confirmada: false, pendiente: true }, CONF = { confirmada: true, pendiente: false };
+check('"Los visito en breve" → "Te esperamos" sin mesa no se toca', quitarConfirmacionDeMesa('Qué gusto! Te esperamos 😊', SIN).quitadas.length === 0);
+check('"Te esperamos" con solicitud sin confirmar sí se quita', quitarConfirmacionDeMesa('Qué gusto! Te esperamos 😊', PEND).quitadas.length === 1);
+check('"Nos vemos" con la mesa ya confirmada no se toca', quitarConfirmacionDeMesa('Ya casi llegan, nos vemos en un rato 🙌', CONF).quitadas.length === 0);
+check('"ya está confirmada" con la mesa confirmada de verdad no se toca', quitarConfirmacionDeMesa('La reserva ya está confirmada por el equipo! Que lo disfruten', CONF).quitadas.length === 0);
+check('con la mesa confirmada, "sí hay lugar el domingo" sí se quita', quitarConfirmacionDeMesa('Sí hay lugar el domingo también.', CONF).quitadas.length === 1);
+check('sin contexto se porta como antes (estricto)', quitarConfirmacionDeMesa('Tu mesa está confirmada. Te esperamos.').quitadas.length === 2);
+check('sin mesa, "tu mesa está confirmada" se quita', quitarConfirmacionDeMesa('Tu mesa está confirmada.', SIN).quitadas.length === 1);
+// 18/12/2026: en WhatsApp no se manda a escribir por WhatsApp
+{
+  const w = quitarMandarAWhatsApp('Claro! Mónica les arma todo a la medida.\n\nEscríbele por WhatsApp al 844 138 6411 (wa.me/528441386411) y ella les da todos los informes. 🎄');
+  check('quita "escríbele por WhatsApp al 844…" con la liga entera', w.quitadas.length === 1 && w.text === 'Claro! Mónica les arma todo a la medida.', w.text);
+  check('no toca las ligas del menú', quitarMandarAWhatsApp('Aquí el menú: https://epazote.sellerstudio.mx/menu/desayunos.pdf Tienes otra duda?').quitadas.length === 0);
+}
 
 // Origen de campaña: primer mensaje del contacto en la sesión actual.
 const h = (role, content, ts) => ({ role, content, ts });

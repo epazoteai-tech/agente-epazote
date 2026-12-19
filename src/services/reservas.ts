@@ -226,15 +226,27 @@ export function validarReserva(
 
 // Afirmaciones de disponibilidad: se quitan aunque vayan dentro de una pregunta
 // ("Sí hay lugar el sábado, a nombre de quién?" promete igual).
-const CONFIRMA_MESA = new RegExp(
+// Las de "su mesa ya está confirmada" se dejan pasar cuando la Mesa de Control
+// dice que el equipo YA la confirmó (es verdad); las de disponibilidad nunca.
+const CONFIRMA_SU_MESA = new RegExp(
   [
     '(tu|su) (mesa|reserva(ci[oó]n)?) (ya )?(est[aá]|qued[oó]|queda) (confirmad|apartad|asegurad|lista|reservad)',
-    '(mesa|reserva(ci[oó]n)?) confirmada',
+    '(mesa|reserva(ci[oó]n)?) (ya )?(est[aá] )?confirmada',
     'ya (tienes|tienen|tiene) (tu |su )?(mesa|lugar)',
+  ].join('|'),
+  'i'
+);
+const CONFIRMA_MESA = new RegExp(
+  [
+    CONFIRMA_SU_MESA.source,
     's[ií] hay (lugar|mesa|disponibilidad|espacio)',
     'tenemos (lugar|mesa|disponibilidad|espacio)',
     '(est[aá]|queda) (disponible|libre)',
   ].join('|'),
+  'i'
+);
+const CONFIRMA_MESA_SIN_SU_MESA = new RegExp(
+  CONFIRMA_MESA.source.split('|').filter((alt) => !CONFIRMA_SU_MESA.source.split('|').includes(alt)).join('|'),
   'i'
 );
 // "Te esperamos" suena a confirmación en una afirmación, no en una pregunta
@@ -259,7 +271,26 @@ const ES_PREGUNTA = new RegExp(`\\?\\s*${EMOJI}*\\s*$`, 'u');
  * Si la confirmación va pegada a una pregunta por coma ("Sí hay lugar, a nombre
  * de quién?"), se quita solo la parte que confirma y la pregunta se conserva.
  */
-export function quitarConfirmacionDeMesa(text: string): { text: string; quitadas: string[] } {
+/**
+ * Qué sabe el worker de la mesa del contacto al momento de mandar. Sin esto la
+ * red trataba toda plática como una solicitud sin confirmar, y "Te esperamos" a
+ * quien dijo "los visito en breve" o "llegamos en 5 minutos" salía cambiado por
+ * "Eso te lo confirma el equipo en un momento", que no tiene sentido (18/12/2026).
+ * - confirmada: la Mesa dice que el equipo YA la confirmó y en este turno no se
+ *   registró una solicitud nueva ni un cambio.
+ * - pendiente: hay una solicitud sin confirmar, o se registró o escaló una mesa
+ *   en este turno.
+ * Sin contexto (pruebas viejas, Mesa caída) se porta como antes: lo más estricto.
+ */
+export interface ContextoDeMesa {
+  confirmada: boolean;
+  pendiente: boolean;
+}
+
+export function quitarConfirmacionDeMesa(
+  text: string,
+  ctx: ContextoDeMesa = { confirmada: false, pendiente: true }
+): { text: string; quitadas: string[] } {
   const quitadas: string[] = [];
   let puesto = false;
   const respaldo = () => {
@@ -272,9 +303,14 @@ export function quitarConfirmacionDeMesa(text: string): { text: string; quitadas
     if (!limpia) return oracion;
     const espacio = oracion.match(/^\s*/)?.[0] ?? '';
     const pregunta = ES_PREGUNTA.test(limpia);
-    const fuerte = CONFIRMA_MESA.exec(limpia);
+    // Con la mesa confirmada de verdad, decir que lo está no es mentira: solo
+    // cuenta lo de disponibilidad ("sí hay lugar el domingo").
+    const fuerte = (ctx.confirmada ? CONFIRMA_MESA_SIN_SU_MESA : CONFIRMA_MESA).exec(limpia);
+    // "Te esperamos" solo promete algo si hay una solicitud SIN confirmar.
+    const suave =
+      !ctx.confirmada && ctx.pendiente && TE_ESPERAMOS.test(limpia) && !pregunta && !INVITACION_ABIERTA.test(limpia);
 
-    if (!fuerte && !(TE_ESPERAMOS.test(limpia) && !pregunta && !INVITACION_ABIERTA.test(limpia))) return oracion;
+    if (!fuerte && !suave) return oracion;
     quitadas.push(limpia);
 
     if (fuerte && pregunta) {
@@ -413,4 +449,31 @@ export function quitarCalificativos(text: string): { text: string; quitados: str
     .replace(CALIFICATIVO, quitar)
     .replace(/[ \t]+\n/g, '\n');
   return { text: quitados.length ? salida.trim() : text, quitados };
+}
+
+/**
+ * Oraciones que mandan al contacto a escribir a NUESTRO WhatsApp. Son la salida
+ * de Facebook e Instagram; en WhatsApp no tienen sentido. Caso real (10/12/2026):
+ * Alfonso escribió por WhatsApp desde un anuncio ("*Headline:* ... Source URL:
+ * fb.me/...") y el bot le contestó "Escríbenos por WhatsApp al 844 138 6411" dos
+ * veces: el texto del anuncio lo hizo creer que era Facebook. Se quitan en código
+ * y, si en el turno no se escaló, el worker escala para que la promesa de que
+ * Mónica le escribe sea verdad.
+ */
+const MANDA_A_WHATSAPP = /(escr[ií]b(enos|ele|anos|ales|e)|m[aá]ndanos|env[ií]anos)[^.!?\n]*whats ?app|wa\.me\/528441386411|por whats ?app al 844/i;
+
+export function quitarMandarAWhatsApp(text: string): { text: string; quitadas: string[] } {
+  const quitadas: string[] = [];
+  // El punto de "wa.me" partiría la oración en dos: se protege mientras se corta.
+  const PUNTO = '\u2024';
+  const salida = text
+    .replace(/wa\.me/gi, `wa${PUNTO}me`)
+    .replace(ORACION, (oracion) => {
+      if (!MANDA_A_WHATSAPP.test(oracion.split(PUNTO).join('.'))) return oracion;
+      quitadas.push(oracion.split(PUNTO).join('.').trim());
+      return '';
+    })
+    .split(PUNTO)
+    .join('.');
+  return { text: salida.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), quitadas };
 }

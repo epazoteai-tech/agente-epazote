@@ -52,7 +52,7 @@ import {
 import { contactoBloqueadoAsync, bloquearContacto } from '../blocklist';
 import { esMensajeRepetidoDeBot, REPETICIONES_DE_BOT } from '../loop-guard';
 import { pareceNombreReal } from '../nombres';
-import { validarReserva, mensajeDeOrigen, quitarConfirmacionDeMesa, diceQueRegistro, diceQueEscalo, asegurarMenu, quitarCalificativos, fechaLarga, horaLegible } from '../services/reservas';
+import { validarReserva, mensajeDeOrigen, quitarConfirmacionDeMesa, quitarMandarAWhatsApp, diceQueRegistro, diceQueEscalo, asegurarMenu, quitarCalificativos, fechaLarga, horaLegible } from '../services/reservas';
 import { guardarReservaDelBot, datosParaLaMesa, guardarEscaladaEnMesa, ETIQUETA_CONFIRMADA, reservaVivaDelContacto, esLaMismaMesa, ocasionLimpia } from '../services/mesa';
 
 /**
@@ -2074,10 +2074,41 @@ export async function startMessageWorker(concurrency = 5) {
       // solicitud" sin registro detrás se escala para que una persona la tome
       // (misma forma que E66/E143 de errores-bot).
       if (getConfig().reservations) {
-        const q = quitarConfirmacionDeMesa(replyText);
+        // Estado real de la mesa para la red (ver ContextoDeMesa). Si la Mesa
+        // no responde, se queda lo más estricto: solicitud sin confirmar.
+        const viva = await reservaVivaDelContacto(contactId, getConfig().reservations!.timezone).catch(() => undefined);
+        const movidaEnEsteTurno = !!turn.reservaRegistrada || !!turn.escalado;
+        const ctxMesa =
+          viva === undefined
+            ? { confirmada: false, pendiente: true }
+            : {
+                confirmada: viva?.estado === 'confirmada' && !movidaEnEsteTurno,
+                pendiente: movidaEnEsteTurno || viva?.estado === 'solicitada',
+              };
+        const q = quitarConfirmacionDeMesa(replyText, ctxMesa);
         if (q.quitadas.length) {
           console.warn(`[reservas] se quitó una confirmación de mesa | contact=${contactId} quitado=${JSON.stringify(q.quitadas)}`);
           replyText = q.text;
+        }
+        // En WhatsApp no se le dice "escríbenos por WhatsApp" (ver quitarMandarAWhatsApp).
+        if (inboundChannel === 'WhatsApp') {
+          const w = quitarMandarAWhatsApp(replyText);
+          if (w.quitadas.length) {
+            console.warn(`[reservas] le dijo que escribiera por WhatsApp estando en WhatsApp — se quitó y se escala | contact=${contactId} quitado=${JSON.stringify(w.quitadas)}`);
+            if (!turn.escalado) {
+              await handleEscalarAHumano(
+                {
+                  motivo_escalacion:
+                    'Escribe por WhatsApp y el bot lo iba a mandar a escribir al WhatsApp (caso de Mónica: grupo, evento o paquete). Lo que pidió: ' +
+                    messageToProcess.slice(0, 300),
+                },
+                contactId,
+                turn
+              ).catch(() => {});
+            }
+            const cierre = 'Ya le pasé tus datos a Mónica del equipo y ella te escribe por aquí mismo.';
+            replyText = w.text ? `${w.text}\n\n${cierre}` : cierre;
+          }
         }
         const cal = quitarCalificativos(replyText);
         if (cal.quitados.length) {

@@ -16,7 +16,7 @@ process.env.GHL_LOCATION_ID = 'loc';
 process.env.DATABASE_URL = 'postgres://x/x';
 
 const path = require('path');
-const { stripReasoning } = require(path.join(__dirname, '..', 'dist', 'services', 'claude.js'));
+const { stripReasoning, quitarOracionesParecidas } = require(path.join(__dirname, '..', 'dist', 'services', 'claude.js'));
 
 let fallos = 0;
 
@@ -101,6 +101,25 @@ caso(
   'Ya le avisé al equipo del Dr. Miguel para que te contacten directamente 😊 En un momento se comunican contigo.',
   'Ya le avisé al equipo del Dr. Miguel para que te contacten directamente 😊 En un momento se comunican contigo.'
 );
+
+// 18/12/2026: la misma respuesta dos veces con otras palabras (antes y después de una tool)
+{
+  const casos = [
+    [['Con gusto, Gisel! Que lo disfruten mucho 😊🎉', 'El equipo ya tiene la fecha correcta anotada. Que lo disfruten mucho 😊'],
+     ['Con gusto, Gisel! Que lo disfruten mucho 😊🎉', 'El equipo ya tiene la fecha correcta anotada.']],
+    [['Sí tenemos paquetes personalizados para posadas, y con tu reservación habrá rifas y regalos.', 'Sí tenemos paquetes personalizados para posadas, de desayuno, comida o cena, y con tu reservación habrá rifas y regalos. Gracias por escribirnos!'],
+     ['Sí tenemos paquetes personalizados para posadas, y con tu reservación habrá rifas y regalos.', 'Gracias por escribirnos!']],
+    [['Perfecto! Para qué día?', 'Listo, ya registré tu solicitud: *mesa para 4 el sábado*. Celebran algo?'],
+     ['Perfecto! Para qué día?', 'Listo, ya registré tu solicitud: *mesa para 4 el sábado*. Celebran algo?']],
+    [['Una sola pieza. Una sola pieza.'], ['Una sola pieza. Una sola pieza.']],
+  ];
+  for (const [ent, esp] of casos) {
+    const o = quitarOracionesParecidas(ent);
+    const ok = JSON.stringify(o) === JSON.stringify(esp);
+    if (!ok) fallos++;
+    console.log(`${ok ? '✅' : '❌'} parecidas: ${ent[0].slice(0, 40)}${ok ? '' : ' → ' + JSON.stringify(o)}`);
+  }
+}
 
 console.log(fallos === 0 ? '\nTodo bien.' : `\n${fallos} caso(s) fallando.`);
 process.exit(fallos === 0 ? 0 : 1);

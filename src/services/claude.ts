@@ -765,12 +765,12 @@ export async function getClaudeResponse(
   // lo que escribió al cerrar, descartando el preámbulo que el cierre ya
   // repite para no decir lo mismo dos veces. Si no hubo cierre (corte de API,
   // max_tokens), el preámbulo solo es mejor que el silencio.
-  const piezas = quitarAvisosRepetidos(
+  const piezas = quitarOracionesParecidas(quitarAvisosRepetidos(
     [...preambulos, finalText]
       .map((t) => t.trim())
       .filter(Boolean)
       .filter((t, i, todas) => !todas.slice(i + 1).some((otra) => otra.includes(t)))
-  );
+  ));
   const completo = piezas.join('\n\n');
 
   const { text: cleanText, removed } = stripReasoning(completo);
@@ -1194,6 +1194,56 @@ export function quitarAvisosRepetidos(piezas: string[]): string[] {
           if (!AVISO_AL_EQUIPO.test(o)) return true;
           if (yaAviso) return false;
           yaAviso = true;
+          return true;
+        })
+        .join('')
+        .trim()
+    )
+    .filter(Boolean);
+}
+
+// Palabras de una oración, sin acentos, emojis ni signos, para compararlas.
+function palabrasDe(oracion: string): string[] {
+  return oracion
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9$ ]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function seParecen(a: string[], b: string[]): boolean {
+  if (a.length < 3 || b.length < 3) return a.join(' ') === b.join(' ') && a.length > 0;
+  const sa = new Set(a);
+  const sb = new Set(b);
+  let comunes = 0;
+  for (const w of sa) if (sb.has(w)) comunes++;
+  // Casi la misma oración con otras palabras: "Sí tenemos paquetes para posadas, y
+  // con tu reservación habrá rifas" vs. la misma con "de desayuno, comida o cena".
+  return comunes / Math.min(sa.size, sb.size) >= 0.8;
+}
+
+/**
+ * Cuando el modelo escribe antes y después de una herramienta, a veces escribe
+ * la respuesta COMPLETA dos veces con otras palabras, y el contacto recibe las
+ * dos pegadas (Epazote, 12 y 14/12/2026: el texto de los paquetes de posada dos
+ * veces; "Que lo disfruten mucho" dos veces). quitarAvisosRepetidos solo cubre
+ * el aviso al equipo y el filtro de arriba solo lo idéntico. Aquí, entre las
+ * piezas del turno, se queda la PRIMERA vez que aparece una oración y las que
+ * se le parecen después se quitan; una pieza vacía sale. Solo con 2+ piezas.
+ */
+export function quitarOracionesParecidas(piezas: string[]): string[] {
+  if (piezas.length < 2) return piezas;
+  const vistas: string[][] = [];
+  return piezas
+    .map((p) =>
+      (p.match(ORACIONES) ?? [p])
+        .filter((o) => {
+          const w = palabrasDe(o);
+          if (w.length === 0) return true;
+          if (vistas.some((v) => seParecen(v, w))) return false;
+          vistas.push(w);
           return true;
         })
         .join('')
